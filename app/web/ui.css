@@ -1,0 +1,148 @@
+/* Colour comes from the instrument on stage. The strip at the bottom is the picker: the chosen block has the stage's own colour, so the two become one. */
+:root{--bg:#f2542d;--ink:#1c0b05;--hot:#fff3df;--strip:92px;--pad:clamp(16px,2.4vw,40px);
+  --text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--sign:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;font:16px/1.4 var(--text)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;transition:background .35s,color .35s}
+[hidden]{display:none!important}
+canvas{display:block}
+#stage canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#c{cursor:grab}#c:active{cursor:grabbing}
+button,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--bg)}
+h1,h2{font-family:var(--sign);font-weight:700;font-stretch:75%;letter-spacing:-.01em;margin:0}
+
+/* top left: what this is and how to play it */
+#intro{position:fixed;left:var(--pad);top:clamp(12px,2vw,30px);width:min(330px,30vw);pointer-events:none}
+#todo{display:inline-block;margin-top:10px;padding:3px 10px;border:2px dashed currentColor;border-radius:99px;font:600 14px/1.3 var(--sign)}#todo[hidden]{display:none}
+#name{font-size:clamp(44px,6.2vw,112px);line-height:.88;margin-left:-.03em;white-space:nowrap}
+#how{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+#hint{width:132px;height:88px;flex:none}
+#say{margin:0;font-size:17px;line-height:1.38;max-width:30ch;text-wrap:pretty}
+kbd{font:600 .88em/1 var(--text);display:inline-block;padding:.22em .45em .26em;border-radius:5px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+
+/* top right: connection, centre, settings */
+#tools{position:fixed;right:var(--pad);top:clamp(12px,2vw,30px);display:flex;align-items:center;gap:8px;z-index:3}
+#status{display:flex;align-items:center;gap:9px;font-size:15px;margin-right:10px;max-width:34ch;line-height:1.25}
+#dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);flex:none}
+#dot.live{background:var(--ink);transform:scale(calc(1 + var(--level,0)*.9))}
+.btn{min-height:44px;padding:0 15px;border-radius:22px;background:color-mix(in srgb,var(--ink) 11%,var(--bg));display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-weight:600}
+.btn:hover{background:color-mix(in srgb,var(--ink) 21%,var(--bg))}
+.btn[aria-pressed=true],.btn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.btn svg{width:22px;height:22px}
+.icon{width:44px;padding:0;justify-content:center}
+.flash{animation:flash .5s}
+@keyframes flash{0%{background:var(--ink);color:var(--bg)}}
+
+#panel{position:fixed;right:var(--pad);top:calc(clamp(12px,2vw,30px) + 54px);width:310px;max-width:calc(100vw - 32px);max-height:calc(100vh - 190px);overflow:auto;z-index:4;padding:20px 22px 22px;border-radius:20px 4px 20px 20px;background:var(--ink);color:var(--bg);display:grid;gap:16px}
+#panel label{display:grid;gap:4px;font-weight:600}
+#panel .row{display:flex;justify-content:space-between;align-items:baseline}
+#panel small{font-size:14px;font-weight:400;opacity:.82;line-height:1.3}
+#panel output{font-variant-numeric:tabular-nums;font-weight:400}
+#panel :focus-visible{outline-color:var(--bg);box-shadow:none}
+#panel select{background:transparent;border:2px solid color-mix(in srgb,var(--bg) 60%,transparent);border-radius:9px;min-height:44px;padding:0 10px}
+#panel option{background:var(--ink);color:var(--bg)}
+#panel .check{display:flex;gap:12px;align-items:center;min-height:44px}
+input[type=checkbox]{appearance:none;color:inherit;flex:none;margin:0;width:46px;height:26px;border-radius:13px;border:2px solid currentColor;cursor:pointer;background:radial-gradient(circle at 11px 50%,currentColor 7px,transparent 7.6px)}
+input[type=checkbox]:checked{background:radial-gradient(circle at 31px 50%,var(--ink) 7px,transparent 7.6px),currentColor;background:radial-gradient(circle at 31px 50%,var(--ink) 7px,var(--bg) 7.6px)}
+input[type=range]{appearance:none;background:none;width:100%;height:30px;margin:0;cursor:pointer;color:inherit}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,currentColor var(--v,50%),color-mix(in srgb,currentColor 32%,transparent) 0)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,currentColor var(--v,50%),color-mix(in srgb,currentColor 32%,transparent) 0)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:26px;margin-top:-11px;border-radius:5px;background:currentColor}
+input[type=range]::-moz-range-thumb{width:10px;height:26px;border:0;border-radius:5px;background:currentColor}
+
+/* drum loop */
+#loopbar{position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--strip) + 16px);display:flex;align-items:center;gap:10px 14px;z-index:2}
+#gridbox{position:relative;flex:1;height:58px}
+#grid{width:100%;height:100%}
+#gridsay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:15px;pointer-events:none}
+#tempo{display:flex;align-items:center;gap:10px;font-weight:600}
+#tempo input{width:104px}#tempo output{width:3ch;font-variant-numeric:tabular-nums}
+
+#loop:not([aria-pressed=true]){background:color-mix(in srgb,var(--ink) 20%,var(--bg))}
+
+#loopbar.mini{right:auto}.mini #gridbox,.mini #clear{display:none}
+#pads{position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--strip) + 16px);display:grid;grid-template-columns:repeat(8,1fr);gap:8px;z-index:2}
+#pads .btn{justify-content:center;border-radius:10px;min-height:56px;padding:0 8px;white-space:normal;line-height:1.15}
+
+/* sounds or pieces to choose from */
+#choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;pointer-events:auto}
+#choice span{flex:1 0 100%;font-weight:600}
+#choice button{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);font-weight:600;font-size:15px}
+#choice button:hover{border-color:var(--ink)}
+#choice button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* the picker */
+#tabs{position:fixed;left:0;right:0;bottom:0;height:var(--strip);display:flex;align-items:flex-end;z-index:2}
+#tabs button{flex:1;height:78px;background:var(--b);color:var(--i);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 clamp(12px,1.12vw,16px)/1.1 var(--sign);font-stretch:75%;white-space:nowrap;transition:height .22s cubic-bezier(.2,.9,.3,1),flex-grow .22s}
+#tabs button:hover{height:86px}
+#tabs svg{width:clamp(30px,2.6vw,38px);height:clamp(30px,2.6vw,38px);transition:transform .22s}
+#tabs button:hover svg{transform:translateY(-2px)}
+#tabs button[aria-pressed=true]{height:100%;flex-grow:1.5;background:none;color:var(--ink)}
+#tabs button[aria-pressed=true] svg{width:50px;height:50px}
+#tabs button:focus-visible{outline:3px solid var(--i);outline-offset:-6px;box-shadow:none}
+#tabs svg,#start svg.i{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#tabs .f{fill:currentColor;stroke:none}
+
+/* start: the stage is already live beside it */
+#start{position:fixed;inset:0 auto 0 0;width:min(46vw,760px);z-index:5;padding:var(--pad);display:flex;flex-direction:column;justify-content:center;gap:26px}
+#start h2{font-size:clamp(76px,12.5vw,230px);line-height:.8;margin-left:-.04em}
+#start p{margin:0;font-size:clamp(18px,1.5vw,23px);line-height:1.4;max-width:34ch;text-wrap:pretty}
+#go{align-self:flex-start;min-height:62px;padding:0 30px;border-radius:31px;background:var(--ink);color:var(--bg);font:700 24px/1 var(--sign);font-stretch:87.5%}
+#go:hover{background:color-mix(in srgb,var(--ink) 86%,var(--hot))}
+.starting #intro,.starting #tabs,.starting #loopbar,.starting #centre,.starting #gear,.starting #mute{display:none}
+
+/* movement hints */
+#hint{overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
+#hint .way{stroke-width:2;stroke-dasharray:1 6;opacity:.75}
+#hint .thing{stroke-width:2.4;opacity:.6}
+#hint .full{fill:currentColor;stroke:none}
+#hint .stick{stroke-width:5}
+#hint g{transform-box:view-box}
+#hint .m{animation:var(--a) var(--d,1.8s) ease-in-out infinite;transform-origin:var(--o,66px 44px)}
+#hint .pop{animation:pop var(--d,1.8s) infinite}
+@keyframes strike{0%,18%,100%{transform:rotate(-34deg)}34%,42%{transform:rotate(9deg)}70%{transform:rotate(-34deg)}}
+@keyframes pop{0%,33%,70%,100%{opacity:0}36%{opacity:1}}
+@keyframes tap{0%,100%{transform:translate(0,-15px)}18%,24%{transform:none}38%{transform:translate(0,-15px)}52%{transform:translate(48px,-15px)}68%,74%{transform:translate(48px,0)}86%{transform:translate(48px,-15px)}}
+@keyframes sweep{0%,100%{transform:translate(-44px)}50%{transform:translate(44px)}}
+@keyframes bow{0%,100%{transform:translate(-22px)}50%{transform:translate(22px)}}
+@keyframes tilt{0%,45%{transform:rotate(-13deg)}55%,95%{transform:rotate(13deg)}100%{transform:rotate(-13deg)}}
+@keyframes squeeze{0%,100%{transform:scaleX(.45)}50%{transform:scaleX(1)}}
+@keyframes ride{0%,100%{transform:translate(-39px)}50%{transform:none}}
+@keyframes pump{0%,100%{transform:translate(0,-15px)}50%{transform:translate(0,15px)}}
+@keyframes fill{0%{transform:scale(.8)}100%{transform:scale(1.08)}}
+@keyframes twist{0%,100%{transform:rotate(-50deg)}50%{transform:rotate(50deg)}}
+@keyframes bend{0%,100%{transform:skewX(-14deg)}50%{transform:skewX(14deg)}}
+@keyframes shake{0%,12%,24%,36%{transform:translate(0,-9px)}6%,18%,30%,42%{transform:translate(0,9px)}50%,62%,74%,86%{transform:translate(52px,0)}56%,68%,80%,92%{transform:translate(72px,0)}100%{transform:translate(0,-9px)}}
+@keyframes pull{0%,65%,100%{transform:translate(0,-14px)}25%,35%{transform:translate(0,22px)}}
+@keyframes ring{0%,25%,100%{transform:none}38%{transform:rotate(14deg)}56%{transform:rotate(-11deg)}74%{transform:rotate(6deg)}}
+@keyframes strum{0%,100%{transform:translate(0,-24px)}50%{transform:translate(0,24px)}}
+@keyframes conduct{0%,100%{transform:none}22%,28%{transform:translate(-4px,38px)}52%,60%{transform:translate(26px,26px)}}
+@keyframes lift{0%,20%,100%{transform:none}45%,80%{transform:rotate(-42deg)}}
+@keyframes swing{0%,100%{transform:rotate(-62deg)}45%{transform:rotate(62deg)}}
+
+@media (max-height:760px) and (min-width:721px){#say{font-size:16px}#hint{width:108px;height:72px}#how{margin-top:10px;gap:6px}#name{font-size:clamp(40px,5vw,76px)}}
+@media (max-width:1000px){#status{max-width:22ch}#tempo input{width:80px}}
+@media (min-width:1800px) and (min-height:1000px){#intro,#tools,#panel,#loopbar,#tabs{zoom:1.25}}
+@media (max-width:720px){
+  :root{--strip:74px}
+  #intro{width:auto;right:var(--pad)}
+  #name{font-size:46px}
+  #how{flex-direction:row;align-items:center;gap:14px;margin-top:12px}#hint{width:78px;height:52px}#say{font-size:15px;max-width:none}
+  #status{position:fixed;left:var(--pad);right:var(--pad);bottom:calc(var(--strip) + var(--lift,0px) + 12px);max-width:none;margin:0;font-size:14px}
+  #backing{position:fixed;right:var(--pad);bottom:calc(var(--strip) + var(--lift,0px) + 2px);z-index:3}
+  #choice{flex-wrap:nowrap;overflow-x:auto;margin:12px calc(var(--pad)*-1) 0;padding:0 var(--pad);scrollbar-width:none}#choice span{display:none}#choice button{flex:none}
+  #pads{grid-template-columns:repeat(4,1fr);bottom:calc(var(--strip) + 8px);gap:6px}#pads .btn{min-height:46px;font-size:14px}#pads kbd{display:none}
+  #tabs{overflow-x:auto;scrollbar-width:none}#tabs button{flex:0 0 58px;height:60px;font-size:0;gap:0}#tabs button:hover{height:66px}#tabs svg{width:27px;height:27px}#tabs button[aria-pressed=true]{flex-basis:72px}#tabs button[aria-pressed=true] svg{width:36px;height:36px}
+  #loopbar{flex-wrap:wrap;bottom:calc(var(--strip) + 8px)}#gridbox{order:-1;flex:1 0 100%;height:50px}#loopbar kbd{display:none}#tempo{margin-left:auto}
+  #centre kbd{display:none}#centre{font-size:0;width:44px;padding:0;justify-content:center;gap:0}
+  #start{inset:auto 0 0 0;width:auto;justify-content:flex-end;gap:16px;padding-bottom:28px}
+  #start h2{font-size:92px}
+  .starting #status{bottom:auto;top:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}#hint .m,#hint .pop,.flash{animation:none}}
+
+#mute .off,#mute[aria-pressed=true] .on{display:none}
+#mute[aria-pressed=true] .off{display:inline}
+#mute[aria-pressed=true]{background:var(--ink);color:var(--bg)}
