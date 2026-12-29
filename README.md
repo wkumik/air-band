@@ -43,7 +43,7 @@ On Windows, `Air Band.bat` does the same. The page opens at http://127.0.0.1:837
 | Bagpipes | Pump, and twist for the note. |
 | Singing saw | Bow it, and tilt to bend the note. |
 | Synth | Lift to play, point for the chord, tilt to open the sound, twist for wobble. Six sounds. |
-| Dune | Lift for the desert, higher to sing. Strike, swing and knock for effects. |
+| Dune | Lift for the desert, higher to sing. Strike, swing and knock for effects. Still to be improved. |
 | Night city | The same idea in the rain. Still to be improved. |
 | Lightsaber | Swing it. |
 
