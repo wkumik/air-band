@@ -10,13 +10,13 @@ Tape a small motion sensor to a stick, wave it, and play 15 instruments in the b
 
 - **Phone:** open it, allow motion, and wave the phone. The sound comes from the phone.
 - **Computer:** drag on the picture with the mouse.
-- **With a baton:** in Chrome or Edge on a computer, press "Connect a baton over USB".
+- **With a baton:** in Chrome or Edge, on a computer or an Android phone, press "Connect a wireless baton". On a computer you can also use USB. iPhones don't allow Bluetooth in the browser.
 
 Nothing leaves your device. The page has no server behind it.
 
 ## Build the baton
 
-You need a [Seeed XIAO nRF52840 Sense](https://wiki.seeedstudio.com/XIAO_BLE/) taped to a stick about 30 cm long, and a USB cable. Upload the firmware once with `firmware/flash.ps1`, on Windows with the Arduino IDE and Seeed's nRF52 boards installed.
+You need a [Seeed XIAO nRF52840 Sense](https://wiki.seeedstudio.com/XIAO_BLE/) taped to a stick about 30 cm long, and a USB cable. For wireless playing, power it from a small power bank. Some power banks switch off by themselves because the baton uses so little; pick one with a low-current mode. Upload the firmware once with `firmware/flash.ps1`, on Windows with the Arduino IDE and Seeed's nRF52 boards installed.
 
 ## Run it on your own computer
 
@@ -54,7 +54,7 @@ Bluetooth speakers add a noticeable delay. For drums, use a cable or the laptop'
 ## How it works
 
 ```
-firmware/     reads the motion sensor and prints about 100 lines a second over USB
+firmware/     reads the motion sensor and sends it about 100 times a second, over USB and Bluetooth
 app/serve.py  passes those lines to the page (the online version reads USB or the phone directly)
 app/web/
   play/       stick movement in, notes out

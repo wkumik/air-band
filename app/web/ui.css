@@ -90,7 +90,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:26px;border:0;border-radiu
 #start h2{font-size:clamp(76px,12.5vw,230px);line-height:.8;margin-left:-.04em}
 #start p{margin:0;font-size:clamp(18px,1.5vw,23px);line-height:1.4;max-width:34ch;text-wrap:pretty}
 #go{align-self:flex-start;min-height:62px;padding:0 30px;border-radius:31px;background:var(--ink);color:var(--bg);font:700 24px/1 var(--sign);font-stretch:87.5%}
-#qr{width:clamp(130px,13vw,190px);border-radius:10px;align-self:flex-start}#qr[hidden],#usb[hidden],#usb2[hidden]{display:none}#usb{align-self:flex-start}
+#qr{width:clamp(130px,13vw,190px);border-radius:10px;align-self:flex-start}#qr[hidden],#usb[hidden],#usb2[hidden],#ble[hidden],#ble2[hidden]{display:none}#usb,#ble{align-self:flex-start}
 #go:hover{background:color-mix(in srgb,var(--ink) 86%,var(--hot))}
 .starting #intro,.starting #tabs,.starting #loopbar,.starting #centre,.starting #gear,.starting #mute{display:none}
 
