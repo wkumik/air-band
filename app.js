@@ -7,6 +7,7 @@ import { Scenes } from './draw/scenes.js';
 import { INST, PADS } from './instruments.js';
 import { Packs } from './audio/packs.js';
 import { isLocal, isPhone, hasUSB, listenToServer, listenToPhone, connectUSB } from './play/sources.js';
+import { Baton, hasBluetooth } from './play/bluetooth.js';
 
 const $ = i => document.getElementById(i), body = document.body;
 const g = new Gestures(), P = new Players(), glow = {};
@@ -104,18 +105,28 @@ function draw() {
     } else if (!scenes) { x.fillStyle = inst.ink; x.font = '18px "Segoe UI",sans-serif'; x.textAlign = 'center'; x.fillText('This browser has no WebGL 2, so there is no picture. The sound still works.', W / 2, H / 2); }
   }
   if (node && !$('loopbar').hidden && !$('loopbar').classList.contains('mini')) drawLoop();
-  const say = mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || (isPhone && !isLocal ? 'Wave your phone' : 'Stick connected') : err || (isPhone ? 'Drag on the picture to play.' : isLocal ? 'No stick yet. Drag on the picture to play with the mouse.' : 'Drag on the picture to play with the mouse.');
+  const say = mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || (baton.on ? 'Baton connected' : isPhone && !isLocal ? 'Wave your phone' : 'Stick connected') : err || (isPhone ? 'Drag on the picture to play.' : isLocal ? 'No stick yet. Drag on the picture to play with the mouse.' : 'Drag on the picture to play with the mouse.');
   if ($('statustext').textContent !== say) $('statustext').textContent = say; $('dot').classList.toggle('live', live);
 }
 
 // ---- inputs
-const take = d => { err = ''; if (mouse) return; lastSeen = performance.now(); play(d, lastSeen); }, fail = e => { err = e; };
+const reading = (d, t = performance.now()) => { err = ''; if (mouse) return; lastSeen = performance.now(); play(d, t); };
+const take = d => { if (!baton.on) reading(d); }, fail = e => { if (!baton.on) err = e; };          // the wireless baton wins over USB and the phone's own motion
+const baton = new Baton({ take: reading, sound: () => {}, change: (on, say) => { err = say; for (const b of ['ble', 'ble2']) $(b).hidden = on; if (on) centre(); } });
+async function wireless(b) {
+  const was = b.textContent; b.textContent = 'Connecting'; b.disabled = true;
+  try { await baton.pick(); }
+  catch (e) { if (e.name !== 'NotFoundError') err = "Couldn't connect to the baton. Check that Bluetooth is on and the baton has power, then try again."; }       // NotFoundError: nothing was picked
+  b.textContent = was; b.disabled = false;
+}
+$('ble').onclick = $('ble2').onclick = e => wireless(e.currentTarget);
 async function usb(ask) {
   try { if (await connectUSB(take, fail, ask)) $('usb').hidden = $('usb2').hidden = true; }
   catch (e) { if (e.name !== 'NotFoundError') fail("The baton's port is busy. Close Air Band.bat if it's running."); }       // NotFoundError: nothing was picked
 }
 // The start screen depends on how this visitor can play.
 function welcome() {
+  $('ble').hidden = $('ble2').hidden = !hasBluetooth;
   if (isLocal) { listenToServer(take, fail); return; }
   if (isPhone) { $('how1').textContent = 'Your phone is the stick. Hold it screen up, point its top edge ahead of you, then start. Keep a firm grip.'; $('startnote').textContent = 'Turn silent mode off and the volume up.'; return; }
   $('how1').textContent = 'Scan the code to play by waving your phone. Or start here and drag with the mouse.'; $('startnote').hidden = true; $('qr').removeAttribute('hidden');
@@ -186,7 +197,7 @@ new ResizeObserver(layout).observe($('intro'));
 
 $('go').onclick = async () => {
   if (node) return;
-  $('go').textContent = 'Starting'; if (isPhone && !isLocal && !asked) { asked = true; listenToPhone(take, fail); }
+  $('go').textContent = 'Starting'; if (isPhone && !isLocal && !asked && !baton.on) { asked = true; listenToPhone(take, fail); }
   try {
     const ac = new AudioContext({ latencyHint: 0 }); ac.resume();
     await ac.audioWorklet.addModule('audio/engine.js');
