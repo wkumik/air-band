@@ -48,7 +48,7 @@ export const INST = [
     say: `Lift the stick to play, lower it to stop. Point left or right for the chord. Tilt opens the sound and twist changes the wobble.`,
     icon: `<rect x="4" y="11" width="40" height="27" rx="3"/><path d="M4 23h40M12 23v15M20 23v15M28 23v15M36 23v15"/><path d="M10 17h.1M17 17h.1M24 17h.1M31 17h7"/><path class="f" d="M10 23h4v8h-4ZM18 23h4v8h-4ZM34 23h4v8h-4Z"/>`,
     hint: `<path class="thing" d="M4 58c8-24 16-24 24 0s16 24 24 0 16-24 24 0 16 24 24 0 16-24 24 0"/><path class="way" d="M112 20q12 16 10 40"/><g class="m" style="--a:lift;--d:3s;--o:40px 62px"><line class="stick" x1="40" y1="62" x2="112" y2="62"/><circle class="full" cx="40" cy="62" r="8"/></g>` },
-  { id: 'dune', name: 'Dune', full: 'Dune', bg: '#c67f3f', ink: '#2a1206', hot: '#ffe0a0',
+  { id: 'dune', todo: true, name: 'Dune', full: 'Dune', bg: '#c67f3f', ink: '#2a1206', hot: '#ffe0a0',
     say: `Lift the stick for the desert, higher to sing, and point to choose the note. Strike down for the war drum, swing sideways for an ornithopter, knock for the Voice.`,
     icon: `<path d="M3 38c9-1 13-13 21-13 7 0 11 11 21 13Z"/><path d="M24 25c-3 5 2 8-2 13"/><circle class="f" cx="36" cy="13" r="5"/><circle cx="13" cy="11" r="2.500"/>`,
     hint: `<path class="thing" d="M4 78c30-2 40-28 62-28 20 0 34 24 62 28"/><circle class="thing" cx="106" cy="22" r="10"/><g class="m" style="--a:lift;--d:3.4s;--o:44px 62px"><line class="stick" x1="44" y1="62" x2="112" y2="62"/><circle class="full" cx="44" cy="62" r="8"/></g>` },

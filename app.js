@@ -118,7 +118,7 @@ async function usb(ask) {
 function welcome() {
   if (isLocal) { listenToServer(take, fail); return; }
   if (isPhone) { $('how1').textContent = 'Your phone is the stick. Hold it screen up, point its top edge ahead of you, then start. Keep a firm grip.'; $('startnote').textContent = 'Turn silent mode off and the volume up.'; return; }
-  $('how1').textContent = 'Scan the code to play by waving your phone. Or start here and drag with the mouse.'; $('startnote').hidden = true; $('qr').hidden = false;
+  $('how1').textContent = 'Scan the code to play by waving your phone. Or start here and drag with the mouse.'; $('startnote').hidden = true; $('qr').removeAttribute('hidden');
   if (hasUSB) { $('usb').hidden = $('usb2').hidden = false; usb(false); }
 }
 $('usb').onclick = $('usb2').onclick = () => usb(true);
