@@ -4,19 +4,28 @@ Tape a small motion sensor to a stick, wave it, and play 15 instruments in the b
 
 ![The Dune scene: a robed figure on a dune, a sandworm and an ornithopter](docs/dune.jpg)
 
-## What you need
+## Try it
 
-- A [Seeed XIAO nRF52840 Sense](https://wiki.seeedstudio.com/XIAO_BLE/) taped to a stick about 30 cm long, and a USB cable
-- Windows, Python 3 and a browser with WebGL 2 (tested in Chrome)
+**https://wkumik.github.io/air-band/**
 
-No board? Drag on the picture to play with the mouse.
+- **Phone:** open it, allow motion, and wave the phone. The sound comes from the phone.
+- **Computer:** drag on the picture with the mouse.
+- **With a baton:** in Chrome or Edge on a computer, press "Connect a baton over USB".
 
-## Start
+Nothing leaves your device. The page has no server behind it.
 
-1. Upload the firmware once: `firmware/flash.ps1`. It needs the Arduino IDE with Seeed's nRF52 boards installed.
-2. `pip install -r requirements.txt`
-3. Run `Air Band.bat`, or `python app/serve.py`. The page opens at http://127.0.0.1:8377.
-4. Point the stick at the screen and press Start. If your aim drifts, press C.
+## Build the baton
+
+You need a [Seeed XIAO nRF52840 Sense](https://wiki.seeedstudio.com/XIAO_BLE/) taped to a stick about 30 cm long, and a USB cable. Upload the firmware once with `firmware/flash.ps1`, on Windows with the Arduino IDE and Seeed's nRF52 boards installed.
+
+## Run it on your own computer
+
+```
+pip install -r requirements.txt
+python app/serve.py
+```
+
+On Windows, `Air Band.bat` does the same. The page opens at http://127.0.0.1:8377 and finds the baton by itself. Point the stick at the screen and press Start. If your aim drifts, press C.
 
 ## Instruments
 
@@ -46,7 +55,7 @@ Bluetooth speakers add a noticeable delay. For drums, use a cable or the laptop'
 
 ```
 firmware/     reads the motion sensor and prints about 100 lines a second over USB
-app/serve.py  passes those lines to the page
+app/serve.py  passes those lines to the page (the online version reads USB or the phone directly)
 app/web/
   play/       stick movement in, notes out
   audio/      the sound engine, in the browser's audio thread
@@ -55,6 +64,8 @@ app/web/
 tools/        scripts that made the sample packs, and an early accordion test
 tests/        node --test
 ```
+
+To update the online version, run `git subtree push --prefix app/web origin gh-pages`.
 
 The page uses no libraries and has no build step.
 
