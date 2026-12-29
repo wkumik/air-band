@@ -1,0 +1,13 @@
+The recordings in this folder are edited from these CC0 (public domain) sample libraries. Thank you to the players.
+
+Drums      Virtuosity Drums            https://github.com/sfzinstruments/virtuosity_drums
+Harp       Versilian Community (VCSL)  https://github.com/sgossner/VCSL
+Cello      Karoryfer x bigcat cello, played by Kamila Borowiak  https://github.com/sfzinstruments/karoryfer-bigcat.cello
+Handpan    FreePats Hang in D minor    https://freepats.zenvoid.org/ChromaticPercussion/hang.html
+Bagpipes   FreePats Bagpipe, recorded by Gilles Sadowski        https://freepats.zenvoid.org/Ethnic/bagpipe.html
+Accordion  FreePats Button Accordion HN, recorded by Jeff Stauffer  https://freepats.zenvoid.org/Organ/accordion.html
+Orchestra  VSCO 2 Community Edition    https://github.com/sgossner/VSCO-2-CE   (timpani from VCSL)
+Guitar     FreePats FSBS Electric Guitar  https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+Bells, gong, shaker, tambourine   VCSL  https://github.com/sgossner/VCSL
+
+Built with tools/make_samples.py, then tools/make_more_samples.py. The singing saw, lightsaber, synth, Dune and Night city are synthesised, not recorded.
