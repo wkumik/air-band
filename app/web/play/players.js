@@ -19,17 +19,17 @@ const MUSIC = {                                   // which notes each instrument
   handpan: { notes: [57, 62, 64, 65, 67, 69, 72, 74] },            // the recorded hang, D minor
   harp: { base: 48, count: 15 }, cello: { base: 48, count: 8 }, accordion: { base: 72, count: 8 },
   bagpipes: { base: 67, count: 8 }, saw: { base: 72, count: 8 },
-  guitar: { base: 64, count: 8 }, dune: { notes: [62, 63, 66, 67, 69, 70, 72, 74, 75] }, bells: { notes: [60, 62, 65, 67, 69, 72] }, synth: { base: 60, count: 8 }
+  guitar: { base: 64, count: 8 }, dune: { notes: [45, 46, 50, 51, 54, 55, 57, 58, 60] }, bells: { notes: [60, 62, 65, 67, 69, 72] }, synth: { base: 60, count: 8 }
 };
 const CHORDS = { major: [5, 3, 0, 4, 1, 2], minor: [3, 5, 0, 2, 6, 4] };       // scale steps from tip down to tip up; home sits near level
-export const SOUNDS = ['Acid', 'Arp', 'Supersaw', 'Wobble', 'Glass', 'Choir'];
+export const SOUNDS = ['Synthwave', 'Acid', 'Arp', 'Supersaw', 'Wobble', 'Glass', 'Choir'];
 const FX = { night: ['boom', 'flyby', 'blaster', 'scanner', 'siren', 'thunder', 'spark', 'swell'], dune: ['wardrum', 'thopter', 'voice', 'thumper', 'worm', 'shield', 'horn', 'chant'] };
-const SAND = [[38, 45, 50, 57], [38, 46, 51, 55], [38, 43, 50, 55]];                       // open chords that never leave the low D
+const SANDS = 3;                                 // the recorded Dune beds; their chords are in tools/make_places.py
 const SKY = [[50, 57, 60, 64, 65], [46, 53, 57, 62, 65], [43, 55, 58, 62, 69], [45, 52, 57, 62, 67]];         // the big Night city chords: Dm9, Bbmaj7, Gm9, Asus
 const speed = (v, sens) => clamp((Math.abs(v) * sens - 12) / 150, 0, 1) ** .6;
 
 export class Players {
-  constructor() { this.keys = []; this.scale = 'major'; this.picked = {}; this.start('drums', new Gestures()); }
+  constructor() { this.breathIn = 0; this.keys = []; this.scale = 'major'; this.picked = {}; this.start('drums', new Gestures()); }
   start(id, g) {
     this.id = id; this.note = null; this.pressure = 0; this.energy = 0; this.bow = 0; this.push = 0; this.melody = -1; this.chord = []; this.string = 1; this.stop = 0;
     this.strum = 0; this.beat = -1; this.size = 0; this.lastBeat = 0; this.period = .6; this.fall = 0; this.bend = .5; this.level = 0; this.wob = 0; this.side = 1; this.sky = -1; this.still = 0; this.now = 0; this.down = []; this.ax = {}; this.armed = true;
@@ -56,7 +56,7 @@ export class Players {
   // Things to choose from within an instrument: synth sounds, pieces of music.
   choices() { const items = { synth: SOUNDS, orchestra: Score.map(p => p.name) }[this.id]; return items ? { label: this.id === 'synth' ? 'Sound' : 'Piece', items, value: this.picked[this.id] || 0 } : null; }
   pick(i) { const c = this.choices(); if (!c) return []; this.picked[this.id] = (i + c.items.length) % c.items.length; this.beat = -1; return this.id === 'orchestra' ? [{ quiet: 1 }] : []; }
-  press(i) { const k = (FX[this.id] || [])[i]; if (!k) return []; if (k === 'flyby' || k === 'thopter') this.side = -this.side; return [{ fx: k, vel: .9, side: this.side, chord: k === 'swell' ? SKY[Math.max(0, this.sky)].map(hz) : undefined, glow: [k] }]; }
+  press(i) { const k = (FX[this.id] || [])[i]; if (!k) return []; if (k === 'flyby' || k === 'thopter') this.side = -this.side; return [{ fx: k, vel: .9, side: this.side, chord: k === 'swell' ? Math.max(0, this.sky) : undefined, glow: [k] }]; }
   awake(g, dt) { this.still = g.swing > 5 ? 0 : this.still + dt; return this.still < 7000; }        // a stick left on the table shouldn't play all night
 
   update(g, events) {
@@ -91,7 +91,7 @@ export class Players {
         break;
       }
       case 'bagpipes': {                          // pump the bag, twist for the note
-        const f = this.finger(); this.pressure = clamp(this.pressure * Math.exp(-dt / 5000) + Math.max(0, Math.abs(g.lift) - 25) * g.sens * dt / 1000 / 130, 0, 1);
+        const f = this.finger(); this.pressure = clamp(this.pressure * Math.exp(-dt / 5000) + this.breathIn * g.sens * dt / 700 + Math.max(0, Math.abs(g.lift) - 25) * g.sens * dt / 1000 / 130, 0, 1);
         this.note = f >= 0 ? f : pickNote(this.twist(g), ns.length, 13, this.note);
         this.blowing = this.pressure > (this.blowing ? .08 : .2);
         out.push({ ctl: 1, freqs: [hz(ns[this.note])], air: this.blowing ? .3 + .7 * this.pressure : 0 });
@@ -137,20 +137,21 @@ export class Players {
         }
         break;
       case 'synth': {
-        const all = this.chords(); this.note = pickNote(-g.heading, all.length, 14, this.note); const on = this.awake(g, dt) && g.pitch > (this.level ? -28 : -20); this.level = on ? 1 : 0; this.bend = clamp((g.pitch + 20) / 60, 0, 1); this.wob = clamp(Math.abs(this.twist(g)) / 60, 0, 1); const f = this.finger();
-        out.push({ syn: { sound: this.picked.synth || 0, pc: all[this.note].pc, cut: this.bend, wob: this.wob, on, key: f >= 0 ? hz(ns[f]) : 0 } });
+        const all = this.chords(); this.note = pickNote(-g.heading, all.length, 14, this.note); const on = this.awake(g, dt) && g.pitch > (this.level ? -28 : -20); this.level = on ? 1 : 0; this.bend = clamp((g.pitch + 20) / 60, 0, 1); const tw = this.twist(g), f = this.finger(); this.wob = clamp(Math.abs(tw) / 60, 0, 1); this.turn = Math.sign(tw) * clamp((Math.abs(tw) - 18) / 50, 0, 1);       // a relaxed wrist does nothing
+        out.push({ syn: { sound: ((this.picked.synth || 0) + SOUNDS.length - 1) % SOUNDS.length, pc: all[this.note].pc, cut: this.bend, wob: this.wob, turn: this.turn, on, key: f >= 0 ? hz(ns[f]) : 0 } });
+        for (const e of events) if (e.type === 'hit') { if (e.dir === 'down') out.push({ beat: 'fill' }); else if (e.dir !== 'up' && e.vel > .7) out.push({ beat: 'riser' }); }
         break;
       }
       case 'night': {                             // lift for the sky, swing for a flying car, strike for the boom, knock for the blaster
         const was = this.level > 0, on = this.awake(g, dt) && g.pitch > (was ? 8 : 16); if (on && !was) this.sky = (this.sky + 1) % SKY.length; this.level = on ? 1 : 0; this.bend = clamp((g.pitch - 5) / 45, 0, 1);
-        out.push({ syn: { sound: 6, freqs: SKY[Math.max(0, this.sky)].map(hz), cut: this.bend, wob: 0, on, bed: 1 } });
+        out.push({ place: { freqs: SKY[Math.max(0, this.sky)].map(hz), cut: this.bend, on } });
         for (const e of events) if (e.type === 'bump') out.push(...this.press(2)); else if (e.type === 'hit' && e.dir === 'down') out.push(...this.press(0)); else if (e.type === 'hit' && e.dir !== 'up') { this.side = e.dir === 'left' ? 1 : -1; out.push(...this.press(1)); this.side = e.dir === 'left' ? -1 : 1; }
         for (const k of this.keys) if (!this.down.includes(k)) out.push(...this.press(k)); this.down = this.keys.slice();
         break;
       }
       case 'dune': {                              // lift for the desert, higher to sing; strike for the war drum, swing for the ornithopter, knock for the Voice
-        const was = this.level > 0, on = this.awake(g, dt) && g.pitch > (was ? 4 : 10); if (on && !was) this.sky = (this.sky + 1) % SAND.length; this.level = on ? 1 : 0; this.bend = clamp((g.pitch - 2) / 48, 0, 1); this.note = pickNote(-g.heading, ns.length, 9, this.note); this.wob = on ? clamp((g.pitch - 20) / 18, 0, 1) : 0;
-        out.push({ syn: { sound: 7, freqs: SAND[Math.max(0, this.sky)].map(hz), cut: this.bend, wob: 0, on, bed: 1, sing: hz(ns[this.note]), voice: this.wob } });
+        const was = this.level > 0, on = this.awake(g, dt) && g.pitch > (was ? 4 : 10); if (on && !was) this.sky = (this.sky + 1) % SANDS; this.level = on ? 1 : 0; this.bend = clamp((g.pitch - 2) / 48, 0, 1); this.note = pickNote(-g.heading, ns.length, 9, this.note); this.wob = on ? clamp((g.pitch - 20) / 18, 0, 1) : 0;
+        out.push({ place: { chord: Math.max(0, this.sky), cut: this.bend, on, note: ns[this.note], voice: this.wob } });
         for (const e of events) if (e.type === 'bump') out.push(...this.press(2)); else if (e.type === 'hit' && e.dir === 'down') out.push(...this.press(0)); else if (e.type === 'hit' && e.dir !== 'up') { this.side = e.dir === 'left' ? 1 : -1; out.push(...this.press(1)); }
         for (const k of this.keys) if (!this.down.includes(k)) out.push(...this.press(k)); this.down = this.keys.slice();
         break;

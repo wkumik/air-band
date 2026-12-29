@@ -42,12 +42,14 @@ On Windows, `Air Band.bat` does the same. The page opens at http://127.0.0.1:837
 | Accordion | Squeeze sideways, tilt for the chord. |
 | Bagpipes | Pump, and twist for the note. |
 | Singing saw | Bow it, and tilt to bend the note. |
-| Synth | Lift to play, point for the chord, tilt to open the sound, twist for wobble. Six sounds. |
-| Dune | Lift for the desert, higher to sing. Strike, swing and knock for effects. Still to be improved. |
-| Night city | The same idea in the rain. Still to be improved. |
+| Synth | Lift to play, higher for more of the band. Point for the chord, twist to chop or slow it, strike for a fill, swing for a riser. Seven sounds, starting with synthwave. |
+| Dune | Lift for the desert, higher to sing. Strike, swing and knock for effects. |
+| Night city | Lift for a chord in the rain. Strike, swing and knock for effects. |
 | Lightsaber | Swing it. |
 
 The keys A to K play notes or effects on many of them. Space starts the drum loop, which keeps playing when you change instrument. M mutes.
+
+The microphone button (V) lets you blow into the bagpipes, talk through the synth, speak with the Voice in Dune, or use the radio in Night city. It uses the baton's microphone when the baton is connected wirelessly, and your device's own otherwise. The baton shows a red light while it listens. Anyone nearby can connect to a free baton, so unplug it when you're done.
 
 Bluetooth speakers add a noticeable delay. For drums, use a cable or the laptop's own speakers.
 
@@ -71,6 +73,6 @@ The page uses no libraries and has no build step.
 
 ## Credits
 
-The recordings come from CC0 sample libraries, listed in [app/web/samples/CREDITS.txt](app/web/samples/CREDITS.txt). The orchestra plays Beethoven, Grieg and Pachelbel, in arrangements made for this project. Dune, Night city, the synth, the saw and the lightsaber are synthesised, with no film audio.
+The recordings come from CC0 sample libraries, listed in [app/web/samples/CREDITS.txt](app/web/samples/CREDITS.txt). The orchestra plays Beethoven, Grieg and Pachelbel, in arrangements made for this project. Dune and Night city are built from recordings too: a singer, a didgeridoo, strings, drums, scraped metal and a real Roland SH-2. The synth, the saw and the lightsaber are synthesised. There is no film audio.
 
 Dune and Lightsaber are names that belong to their owners. This is a fan project with no connection to them.

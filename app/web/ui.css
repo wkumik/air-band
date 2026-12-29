@@ -92,7 +92,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:26px;border:0;border-radiu
 #go{align-self:flex-start;min-height:62px;padding:0 30px;border-radius:31px;background:var(--ink);color:var(--bg);font:700 24px/1 var(--sign);font-stretch:87.5%}
 #qr{width:clamp(130px,13vw,190px);border-radius:10px;align-self:flex-start}#qr[hidden],#usb[hidden],#usb2[hidden],#ble[hidden],#ble2[hidden]{display:none}#usb,#ble{align-self:flex-start}
 #go:hover{background:color-mix(in srgb,var(--ink) 86%,var(--hot))}
-.starting #intro,.starting #tabs,.starting #loopbar,.starting #centre,.starting #gear,.starting #mute{display:none}
+.starting #intro,.starting #tabs,.starting #loopbar,.starting #centre,.starting #gear,.starting #mute,.starting #mic{display:none}
 
 /* movement hints */
 #hint{overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
@@ -147,3 +147,5 @@ input[type=range]::-moz-range-thumb{width:10px;height:26px;border:0;border-radiu
 #mute .off,#mute[aria-pressed=true] .on{display:none}
 #mute[aria-pressed=true] .off{display:inline}
 #mute[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mic{position:relative}#mic[aria-pressed=true]{background:var(--ink);color:var(--bg)}#mic[aria-pressed=true]::after{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--hot);opacity:var(--talk,0)}#mic:disabled{opacity:.5}
+@media (max-width:1100px){#pads kbd{display:none}}

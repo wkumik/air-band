@@ -48,7 +48,7 @@ export class Shot {              // a recorded hit or pluck
   constructor(pack, s, rate, gain) { this.wide = true; this.c = pack.ch; this.s = s; this.r = rate; this.g = gain; this.p = 0; this.cut = 0; this.e = 1; }
   next(o) {
     const i = this.p | 0, x = this.p - i, s = this.s; if (this.cut) { this.e -= this.cut; if (this.e <= 0) { this.done = true; return; } }
-    const g = this.g * this.e, l = read(this.c[0], s.at, i, x, s.n - 1) * g; o[0] += l; o[1] += this.c[1] ? read(this.c[1], s.at, i, x, s.n - 1) * g : l;
+    const g = this.g * this.e, l = read(this.c[0], s.at, i, x, s.n - 1) * g; const q = this.c[1] ? read(this.c[1], s.at, i, x, s.n - 1) * g : l; o[0] += this.flip ? q : l; o[1] += this.flip ? l : q;
     this.p += this.r; this.done = this.p >= s.n - 1;
   }
 }

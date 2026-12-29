@@ -11,7 +11,7 @@ import { Baton, hasBluetooth } from './play/bluetooth.js';
 
 const $ = i => document.getElementById(i), body = document.body;
 const g = new Gestures(), P = new Players(), glow = {};
-let inst = INST[0], node = null, played = null, lastSeen = -1e9, err = '', loopOn = false, loopStep = -1, steps = [], clash = 0, mouse = null, loading = '', muted = false, picks = {}, packs = null, asked = false;
+let inst = INST[0], node = null, played = null, lastSeen = -1e9, err = '', loopOn = false, loopStep = -1, steps = [], clash = 0, mouse = null, loading = '', muted = false, picks = {}, packs = null, asked = false, micFrom = '', stream = null, notice = -1e9;
 
 const send = m => node && node.port.postMessage(m);
 const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -105,20 +105,32 @@ function draw() {
     } else if (!scenes) { x.fillStyle = inst.ink; x.font = '18px "Segoe UI",sans-serif'; x.textAlign = 'center'; x.fillText('This browser has no WebGL 2, so there is no picture. The sound still works.', W / 2, H / 2); }
   }
   if (node && !$('loopbar').hidden && !$('loopbar').classList.contains('mini')) drawLoop();
-  const say = mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || (baton.on ? 'Baton connected' : isPhone && !isLocal ? 'Wave your phone' : 'Stick connected') : err || (isPhone ? 'Drag on the picture to play.' : isLocal ? 'No stick yet. Drag on the picture to play with the mouse.' : 'Drag on the picture to play with the mouse.');
+  const say = now - notice < 5000 ? err : micFrom && !loading && !muted ? MIC[inst.id] || 'Microphone on. Try it with the bagpipes, synth, Dune or Night city.' : mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || (baton.on ? 'Baton connected' : isPhone && !isLocal ? 'Wave your phone' : 'Stick connected') : err || (isPhone ? 'Drag on the picture to play.' : isLocal ? 'No stick yet. Drag on the picture to play with the mouse.' : 'Drag on the picture to play with the mouse.');
   if ($('statustext').textContent !== say) $('statustext').textContent = say; $('dot').classList.toggle('live', live);
 }
 
 // ---- inputs
-const reading = (d, t = performance.now()) => { err = ''; if (mouse) return; lastSeen = performance.now(); play(d, t); };
+const reading = (d, t = performance.now()) => { if (performance.now() - notice > 5000) err = ''; if (mouse) return; lastSeen = performance.now(); play(d, t); };
 const take = d => { if (!baton.on) reading(d); }, fail = e => { if (!baton.on) err = e; };          // the wireless baton wins over USB and the phone's own motion
-const baton = new Baton({ take: reading, sound: () => {}, change: (on, say) => { err = say; for (const b of ['ble', 'ble2']) $(b).hidden = on; if (on) centre(); } });
+const baton = new Baton({ take: reading, sound: x => { if (micFrom === 'baton') node?.port.postMessage({ heard: x, rate: 16000 }, [x.buffer]); }, change: (on, say) => { err = say; if (!on && micFrom === 'baton') mic(false); for (const b of ['ble', 'ble2']) $(b).hidden = on; if (on) centre(); } });
 async function wireless(b) {
   const was = b.textContent; b.textContent = 'Connecting'; b.disabled = true;
   try { await baton.pick(); }
   catch (e) { if (e.name !== 'NotFoundError') err = "Couldn't connect to the baton. Check that Bluetooth is on and the baton has power, then try again."; }       // NotFoundError: nothing was picked
   b.textContent = was; b.disabled = false;
 }
+// The microphone: the baton's own if it's connected wirelessly, otherwise the one in this device.
+const MIC = { bagpipes: 'Blow into the microphone to fill the bag', synth: 'Talk or sing to shape the synth', dune: 'Say something. The Voice repeats it', night: 'Talk over the radio' };
+async function mic(v) {
+  const b = $('mic'); if (!node || b.disabled) return; b.disabled = true;
+  try {
+    if (micFrom === 'baton' && baton.on) await baton.mic(false); if (stream) { stream.src.disconnect(); stream.getTracks().forEach(t => t.stop()); stream = null; } micFrom = '';
+    if (v && baton.on) { await baton.mic(true); micFrom = 'baton'; }
+    else if (v) { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); stream.src = airband.ac.createMediaStreamSource(stream); stream.src.connect(node); micFrom = 'device'; }
+  } catch (e) { micFrom = ''; err = e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in the browser, then try again.' : "Couldn't turn on the microphone."; notice = performance.now(); }
+  b.disabled = false; const on = !!micFrom; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Turn off the microphone' : 'Turn on the microphone'); b.title = on ? `Microphone on, ${micFrom === 'baton' ? 'in the baton' : 'in this device'} (V)` : 'Microphone (V)'; P.breathIn = 0; send({ mic: on });
+}
+$('mic').onclick = () => mic(!micFrom);
 $('ble').onclick = $('ble2').onclick = e => wireless(e.currentTarget);
 async function usb(ask) {
   try { if (await connectUSB(take, fail, ask)) $('usb').hidden = $('usb2').hidden = true; }
@@ -171,6 +183,7 @@ addEventListener('keydown', e => {
   }
   else if (k === 'c') { if (!e.repeat) centre(); }
   else if (k === 'm') { if (!e.repeat) mute(!muted); }
+  else if (k === 'v') { if (!e.repeat) mic(!micFrom); }
   else if (k === 'escape') { if (!$('panel').hidden) { panel(false); $('gear').focus(); } }
   else if (k === 'k' && inst.id === 'drums') { if (!e.repeat) { send({ hit: 'kick', freq: 0, vel: .85 }); glow.kick = performance.now(); } }
   else if (FINGERS.includes(k) && !e.repeat) { P.keys.push(FINGERS.indexOf(k)); if (PADS[inst.id]) flashPad(FINGERS.indexOf(k)); }
@@ -182,7 +195,7 @@ addEventListener('resize', layout);
 $('tabs').innerHTML = INST.map((i, n) => `<button data-n="${n}" style="--b:${i.bg};--i:${i.ink}" title="${i.full || i.name}${n < 9 ? ` (${n + 1})` : ''}" aria-label="${i.full || i.name}"><svg viewBox="0 0 48 48" aria-hidden="true">${i.icon}</svg>${i.tab || i.name}</button>`).join('');
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.n); };
 const FIELDS = ['vol', 'sens', 'scale', 'flip', 'bpm'];
-function save() { try { localStorage.airband = JSON.stringify({ inst: inst.id, picks, ...Object.fromEntries(FIELDS.map(f => [f, f === 'flip' ? $(f).checked : $(f).value])) }); } catch {} }
+function save() { try { localStorage.airband = JSON.stringify({ v: 2, inst: inst.id, picks, ...Object.fromEntries(FIELDS.map(f => [f, f === 'flip' ? $(f).checked : $(f).value])) }); } catch {} }
 function apply() {
   g.sens = +$('sens').value; g.flip = $('flip').checked; P.scale = $('scale').value; $('bpmv').textContent = $('bpm').value;
   for (const f of ['vol', 'sens']) document.querySelector(`output[for=${f}]`).textContent = Math.round($(f).value * 100) + '%';
@@ -191,7 +204,7 @@ function apply() {
 }
 FIELDS.forEach(f => $(f).addEventListener('input', apply));
 let first = 0;
-try { const o = JSON.parse(localStorage.airband || '{}'); FIELDS.forEach(f => { if (o[f] != null) f === 'flip' ? $(f).checked = o[f] : $(f).value = o[f]; }); picks = o.picks || {}; first = Math.max(0, INST.findIndex(i => i.id === o.inst)); } catch {}
+try { const o = JSON.parse(localStorage.airband || '{}'); FIELDS.forEach(f => { if (o[f] != null) f === 'flip' ? $(f).checked = o[f] : $(f).value = o[f]; }); picks = o.picks || {}; if (!o.v) delete picks.synth; first = Math.max(0, INST.findIndex(i => i.id === o.inst)); } catch {}
 apply(); choose(first); loopSay(); welcome(); draw();
 new ResizeObserver(layout).observe($('intro'));
 
@@ -201,9 +214,10 @@ $('go').onclick = async () => {
   try {
     const ac = new AudioContext({ latencyHint: 0 }); ac.resume();
     await ac.audioWorklet.addModule('audio/engine.js');
-    node = new AudioWorkletNode(ac, 'band', { numberOfInputs: 0, outputChannelCount: [2] });
+    node = new AudioWorkletNode(ac, 'band', { numberOfInputs: 1, outputChannelCount: [2] });
     node.port.onmessage = ({ data: d }) => {
       if (d.level != null) $('dot').style.setProperty('--level', d.level);
+      if (d.breath != null) { P.breathIn = micFrom ? d.breath : 0; $('mic').style.setProperty('--talk', inst.id === 'bagpipes' ? d.breath : d.talk); }
       if (d.played) { glow[d.played] = performance.now(); played = { k: d.played, t: performance.now() }; }
       if (d.step != null) { loopStep = d.step; steps = d.steps; loopSay(); }
     };

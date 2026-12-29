@@ -1,4 +1,4 @@
-"""Shared by make_samples.py and make_more_samples.py: load, tune, trim, loop and pack recordings."""
+"""Shared by the make_*.py scripts: load, tune, trim, loop and pack recordings."""
 import glob, json, os, re, site, subprocess, sys
 sys.path.append(site.getusersitepackages())
 import numpy as np
@@ -64,10 +64,10 @@ class Pack:
     def __init__(s, name, ch): s.name, s.ch, s.parts, s.idx, s.at = name, ch, [], [], 0
     def add(s, x, **k):
         s.idx.append({'at': s.at, 'n': len(x), **k}); s.parts += [x, np.zeros((480, s.ch))]; s.at += len(x) + 480
-    def save(s):
+    def save(s, rate=SR):           # positions stay in 48 kHz samples; the browser resamples the file
         x = np.concatenate(s.parts); p = os.path.join(OUT, s.name + '.flac')
         d = (np.clip(x, -1, 1) * 32767 + np.random.triangular(-1, 0, 1, x.shape)).clip(-32768, 32767).astype('<i2')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', str(s.ch), '-i', '-', '-compression_level', '10', p], input=d.tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', str(s.ch), '-i', '-', '-ar', str(rate), '-compression_level', '10', p], input=d.tobytes(), check=True)
         print(f'{s.name}: {len(s.idx)} sounds, {len(x) / SR:.0f} s, {os.path.getsize(p) / 1e6:.1f} MB')
         return {'ch': s.ch, 'len': len(x), 'list': s.idx}
 
