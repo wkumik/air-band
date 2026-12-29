@@ -10,4 +10,12 @@ Orchestra  VSCO 2 Community Edition    https://github.com/sgossner/VSCO-2-CE   (
 Guitar     FreePats FSBS Electric Guitar  https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
 Bells, gong, shaker, tambourine   VCSL  https://github.com/sgossner/VCSL
 
-Built with tools/make_samples.py, then tools/make_more_samples.py. The singing saw, lightsaber, synth, Dune and Night city are synthesised, not recorded.
+Dune and Night city are built from:
+Voice                       legato_vocal_tutorial, the "a" of Hadzi-Fia by Karoryfer Samples  https://github.com/sfzinstruments/legato_vocal_tutorial
+Didgeridoo, frame drum, bass drum, gong, anvil, brake drum   VCSL  https://github.com/sgossner/VCSL
+Metal                       27 Metal Audio Samples by Black Lodge Games  https://opengameart.org/content/27-metal-audio-samples-sfx
+Roland SH-2                 Richard Taylor (Modular Samples)  https://blog.freesound.org/?p=565
+Rain                        Rain on a Window by alxl  https://opengameart.org/content/rain-on-window-loop
+plus the cello, orchestra and bagpipes above. The voice, Roland, metal and rain came by way of https://github.com/iamkaf/music-library
+
+Built with tools/make_samples.py, tools/make_more_samples.py, then tools/make_places.py. The singing saw, lightsaber and synth are synthesised, not recorded.
