@@ -5,11 +5,12 @@ import { Stage } from './draw/stage3d.js';
 import { Saber3D } from './draw/saber3d.js';
 import { Scenes } from './draw/scenes.js';
 import { INST, PADS } from './instruments.js';
-import { loadSounds } from './audio/packs.js';
+import { Packs } from './audio/packs.js';
+import { isLocal, isPhone, hasUSB, listenToServer, listenToPhone, connectUSB } from './play/sources.js';
 
 const $ = i => document.getElementById(i), body = document.body;
 const g = new Gestures(), P = new Players(), glow = {};
-let inst = INST[0], node = null, played = null, lastSeen = -1e9, err = '', loopOn = false, loopStep = -1, steps = [], clash = 0, mouse = null, loading = '', muted = false, picks = {};
+let inst = INST[0], node = null, played = null, lastSeen = -1e9, err = '', loopOn = false, loopStep = -1, steps = [], clash = 0, mouse = null, loading = '', muted = false, picks = {}, packs = null, asked = false;
 
 const send = m => node && node.port.postMessage(m);
 const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -20,7 +21,7 @@ function choose(i) {
   [...$('tabs').children].forEach((b, j) => b.setAttribute('aria-pressed', INST[j] === inst));
   const full = inst.id === 'drums' || inst.id === 'shaker', mini = inst.id === 'synth';     // the synth only needs the tempo
   $('loopbar').hidden = !full && !mini; $('loopbar').classList.toggle('mini', mini); showPads(); $('todo').hidden = !inst.todo; $('scalebox').hidden = !P.hasScale;
-  send({ inst: inst.id }); sendRoot(); if (picks[inst.id] != null) emit(P.pick?.(picks[inst.id]));
+  send({ inst: inst.id }); sendRoot(); packs?.want(inst.id); if (picks[inst.id] != null) emit(P.pick?.(picks[inst.id]));
   showChoices(); showBacking(); save(); layout();
   const tab = $('tabs').children[INST.indexOf(inst)], n = $('tabs'); if (tab && n.scrollWidth > n.clientWidth) n.scrollTo({ left: tab.offsetLeft - (n.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
 }
@@ -103,17 +104,26 @@ function draw() {
     } else if (!scenes) { x.fillStyle = inst.ink; x.font = '18px "Segoe UI",sans-serif'; x.textAlign = 'center'; x.fillText('This browser has no WebGL 2, so there is no picture. The sound still works.', W / 2, H / 2); }
   }
   if (node && !$('loopbar').hidden && !$('loopbar').classList.contains('mini')) drawLoop();
-  const say = mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || 'Stick connected' : err || 'No stick yet. Drag on the picture to play with the mouse.';
+  const say = mouse ? 'Playing with the mouse. Scroll to twist.' : muted && live ? 'Muted' : live ? loading || (isPhone && !isLocal ? 'Wave your phone' : 'Stick connected') : err || (isPhone ? 'Drag on the picture to play.' : isLocal ? 'No stick yet. Drag on the picture to play with the mouse.' : 'Drag on the picture to play with the mouse.');
   if ($('statustext').textContent !== say) $('statustext').textContent = say; $('dot').classList.toggle('live', live);
 }
 
 // ---- inputs
-function board() {
-  const es = new EventSource('/baton');
-  es.onmessage = e => { const d = JSON.parse(e.data); if (!Array.isArray(d)) { err = d.error || ''; return; } err = ''; if (mouse) return; lastSeen = performance.now(); play(d, lastSeen); };
-  es.onerror = () => { err = 'Air Band stopped. Start "Air Band.bat" again.'; };
+const take = d => { err = ''; if (mouse) return; lastSeen = performance.now(); play(d, lastSeen); }, fail = e => { err = e; };
+async function usb(ask) {
+  try { if (await connectUSB(take, fail, ask)) $('usb').hidden = $('usb2').hidden = true; }
+  catch (e) { if (e.name !== 'NotFoundError') fail("The baton's port is busy. Close Air Band.bat if it's running."); }       // NotFoundError: nothing was picked
 }
-c.addEventListener('pointerdown', e => { panel(false); c.setPointerCapture(e.pointerId); mouse = { x: e.clientX, y: e.clientY, tx: e.clientX, ty: e.clientY, p: g.flip ? -g.pitch : g.pitch, r: g.roll, tr: g.roll }; });
+// The start screen depends on how this visitor can play.
+function welcome() {
+  if (isLocal) { listenToServer(take, fail); return; }
+  if (isPhone) { $('how1').textContent = 'Your phone is the stick. Hold it screen up, point its top edge ahead of you, then start. Keep a firm grip.'; $('startnote').textContent = 'Turn silent mode off and the volume up.'; return; }
+  $('how1').textContent = 'Scan the code to play by waving your phone. Or start here and drag with the mouse.'; $('startnote').hidden = true; $('qr').hidden = false;
+  if (hasUSB) { $('usb').hidden = $('usb2').hidden = false; usb(false); }
+}
+$('usb').onclick = $('usb2').onclick = () => usb(true);
+c.addEventListener('pointerdown', e => { panel(false); if (isPhone && performance.now() - lastSeen < 400 && !mouse) return;      // a thumb on the screen of a waving phone isn't playing
+  c.setPointerCapture(e.pointerId); mouse = { x: e.clientX, y: e.clientY, tx: e.clientX, ty: e.clientY, p: g.flip ? -g.pitch : g.pitch, r: g.roll, tr: g.roll }; });
 c.addEventListener('wheel', e => { if (mouse) mouse.tr += Math.sign(e.deltaY) * 9; }, { passive: true });
 c.addEventListener('pointermove', e => { if (mouse) { mouse.tx = e.clientX; mouse.ty = e.clientY; } });
 for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { mouse = null; });
@@ -171,14 +181,14 @@ function apply() {
 FIELDS.forEach(f => $(f).addEventListener('input', apply));
 let first = 0;
 try { const o = JSON.parse(localStorage.airband || '{}'); FIELDS.forEach(f => { if (o[f] != null) f === 'flip' ? $(f).checked = o[f] : $(f).value = o[f]; }); picks = o.picks || {}; first = Math.max(0, INST.findIndex(i => i.id === o.inst)); } catch {}
-apply(); choose(first); loopSay(); board(); draw();
+apply(); choose(first); loopSay(); welcome(); draw();
 new ResizeObserver(layout).observe($('intro'));
 
 $('go').onclick = async () => {
   if (node) return;
-  $('go').textContent = 'Starting';
+  $('go').textContent = 'Starting'; if (isPhone && !isLocal && !asked) { asked = true; listenToPhone(take, fail); }
   try {
-    const ac = new AudioContext({ latencyHint: 0 });
+    const ac = new AudioContext({ latencyHint: 0 }); ac.resume();
     await ac.audioWorklet.addModule('audio/engine.js');
     node = new AudioWorkletNode(ac, 'band', { numberOfInputs: 0, outputChannelCount: [2] });
     node.port.onmessage = ({ data: d }) => {
@@ -191,10 +201,8 @@ $('go').onclick = async () => {
     choose(INST.indexOf(inst)); apply(); centre();
     window.airband = { ac, delay: () => Math.round((ac.baseLatency + (ac.outputLatency || 0)) * 1000) };
     setInterval(() => { const d = airband.delay(), l = $('late'); l.hidden = d < 90; l.textContent = `Sound arrives ${Math.round(d / 10) * 10} ms late on this speaker. Bluetooth does that. For drums, use a cable or the laptop speakers.`; }, 2000);
-    {
-      let bad = false; loading = 'Loading the recorded sounds';
-      loadSounds(ac, node, inst.id, (id, done, total, e) => { if (e) { bad = true; console.warn('Sound pack', id, e); } loading = done < total ? `Loading the recorded sounds, ${done} of ${total}` : ''; })
-        .then(() => { loading = bad ? 'Some recordings are missing. Those instruments use a built-in sound.' : ''; });
-    }
+    let bad = false;
+    packs = new Packs(ac, node, (busy, e) => { if (e) { bad = true; console.warn('Sound pack', e); } loading = busy ? 'Loading the recorded sounds' : bad ? 'Some recordings are missing. Those instruments use a built-in sound.' : ''; });
+    packs.want(inst.id).then(() => { if (isLocal) packs.all().catch(() => {}); });      // over the internet, only fetch what gets played
   } catch (e) { node = null; $('go').textContent = 'Try again'; $('startnote').textContent = 'The sound could not start: ' + e.message; }
 };
